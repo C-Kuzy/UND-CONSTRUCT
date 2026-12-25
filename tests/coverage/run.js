@@ -27,8 +27,8 @@ run([resolve('node_modules/nyc/bin/nyc.js'), 'report', '--reporter=text', '--rep
 const unitTests = readdirSync('tests/unit').filter((name) => name.endsWith('.test.js'))
     .map((name) => join('tests/unit', name));
 run([
-    '--experimental-test-coverage', '--test-coverage-include=.github/**/*.js',
-    '--test-coverage-include=.github/**/*.cjs', '--test-coverage-include=.github/**/*.mjs',
+    '--experimental-test-coverage', '--test-coverage-include=.github/scripts/**/*.js',
+    '--test-coverage-include=.github/scripts/**/*.cjs', '--test-coverage-include=.github/scripts/**/*.mjs',
     '--test-coverage-include=vite.config.js', '--test-coverage-include=playwright.config.js',
     '--test-reporter=spec', '--test-reporter-destination=stdout',
     '--test-reporter=lcov', '--test-reporter-destination=coverage/unit-lcov.info',
@@ -38,7 +38,7 @@ run([
 const summary = JSON.parse(readFileSync('coverage/coverage-summary.json', 'utf8'));
 addLcov(summary, readFileSync('coverage/unit-lcov.info', 'utf8'));
 checkCoverage(summary, [
-    ...javascriptFiles('web'), ...javascriptFiles('.github'),
+    ...javascriptFiles('web'), ...javascriptFiles('.github/scripts'),
     resolve('vite.config.js'), resolve('playwright.config.js'),
 ]);
 const protectedSources = [

@@ -50,7 +50,7 @@ export function checkCoverage(summary, sources, minimum = 85) {
     const reported = new Set(Object.keys(summary).filter((key) => key !== 'total').map((key) => resolve(key)));
     const missing = [...expected].filter((source) => !reported.has(source));
     const unexpected = [...reported].filter((source) => !expected.has(source));
-    if (missing.length || unexpected.length) { throw new Error(`Coverage sources do not match web/: missing ${missing.join(', ') || 'none'}; unexpected ${unexpected.join(', ') || 'none'}.`); }
+    if (missing.length || unexpected.length) { throw new Error(`Coverage sources do not match configured files: missing ${missing.join(', ') || 'none'}; unexpected ${unexpected.join(', ') || 'none'}.`); }
     checkMetrics(summary.total, 'Combined', minimum);
 }
 

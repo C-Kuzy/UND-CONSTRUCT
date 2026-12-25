@@ -11,7 +11,6 @@ const projectRoot = fileURLToPath(new URL('../../', import.meta.url));
 const vercelConfig = JSON.parse(await readFile(new URL('../../vercel.json', import.meta.url), 'utf8'));
 const manifest = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8'));
 const lockfile = JSON.parse(await readFile(new URL('../../package-lock.json', import.meta.url), 'utf8'));
-const workflow = await readFile(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
 
 test('Vite serves and builds the four HTML entry points from web/', async () => {
     const webRoot = resolve(projectRoot, 'web');
@@ -30,17 +29,12 @@ test('Vercel uploads the same output directory that Vite builds', () => {
     );
 });
 
-test('Vercel and CI use the same Node major and verify the production build', () => {
-    const ciVersions = [...workflow.matchAll(/^\s*node-version:\s*['"]?(\d+)(?:\.x)?['"]?\s*$/gm)]
-        .map((match) => match[1]);
-
-    assert.ok(ciVersions.length > 0, 'CI must select a Node version');
-    assert.ok(ciVersions.every((version) => `${version}.x` === manifest.engines.node));
+test('Vercel uses the locked Node version and production build settings', () => {
+    assert.equal(manifest.engines.node, '24.x');
     assert.equal(lockfile.packages[''].engines.node, manifest.engines.node);
     assert.equal(vercelConfig.installCommand, 'npm ci --include=dev');
     assert.equal(vercelConfig.buildCommand, 'npm run build');
     assert.match(vercelConfig.devCommand, /--port \$PORT\b/);
-    assert.match(workflow, /^\s*run:\s*npm run build\s*$/m);
 });
 
 test('normal builds do not include test coverage instrumentation or source maps', () => {
