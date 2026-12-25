@@ -26,13 +26,8 @@ h1 {
     letter-spacing: 0.1em;
 }
 
-.faq-section {
-    margin-top: 20px;
-}
-
-.faq-item {
-    margin-bottom: 20px;
-}
+.faq-section { margin-top: 20px; }
+.faq-item { margin-bottom: 20px; }
 
 .faq-item h2 {
     color: #00ffff;
@@ -81,15 +76,7 @@ h1 {
 }
 
 @media (max-width: 768px) {
-    body {
-        padding: 30px 15px;
-    }
-
-    .faq-item h2 {
-        font-size: clamp(1rem, 2.5vw, 1.2rem);
-    }
-
-    .faq-item p {
-        font-size: clamp(0.85rem, 2vw, 0.95rem);
-    }
+    body { padding: 30px 15px; }
+    .faq-item h2 { font-size: clamp(1rem, 2.5vw, 1.2rem); }
+    .faq-item p { font-size: clamp(0.85rem, 2vw, 0.95rem); }
 }

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UNDER CONSTRUCTION</title>
+    <link rel="icon" href="../../assets/Construct.png" type="image/png">
+    <link rel="stylesheet" href="./design/style.css">
+</head>
+<body>
+    <div class="page-shell">
+        <header class="dino-header">
+            <div>
+                <p class="site-name">C-Kuzy Solutions</p>
+                <h1>T-Rex Dino</h1>
+            </div>
+            <div class="header-actions">
+                <time id="datetime-display" hidden>
+                    <span data-clock-date></span>
+                    <span aria-hidden="true">|</span>
+                    <span data-clock-time></span>
+                </time>
+                <a class="back-link" href="../../">← Back to Main Page</a>
+            </div>
+        </header>
+
+        <main class="dino-main">
+            <section class="game-shell" aria-label="Dino runner game">
+                <div class="game-heading">
+                    <h2>Endless run</h2>
+                    <p>Jump the obstacles and build your streak.</p>
+                </div>
+                <div class="game-stats" aria-label="Run statistics">
+                    <div><span>Score</span><strong id="game-score">0</strong></div>
+                    <div><span>Streak</span><strong id="game-streak">0</strong></div>
+                    <div><span>Best</span><strong id="game-best">0</strong></div>
+                    <div><span>Time</span><strong id="game-time">0s</strong></div>
+                    <div><span>Chaos</span><strong id="game-chaos">×1.00</strong></div>
+                </div>
+                <canvas id="dino-canvas" width="960" height="360" tabindex="0"
+                    aria-label="Dino runner game" aria-describedby="game-help"></canvas>
+                <div class="game-controls">
+                    <p id="game-help" aria-live="polite">Tap the scene or press Space / ↑ to jump.</p>
+                    <button id="jump-button" class="jump-button" type="button">Jump <span aria-hidden="true">↑</span></button>
+                </div>
+            </section>
+
+            <aside class="settings" aria-label="Game settings">
+                <h2>Game settings</h2>
+                <div class="setting-group">
+                    <h3 id="background-color-label">Background color</h3>
+                    <div class="color-options" role="group" aria-labelledby="background-color-label">
+                        <button type="button" class="color-option active" data-color="#214238" style="--swatch: #214238" aria-label="Forest" title="Forest" aria-pressed="true"></button>
+                        <button type="button" class="color-option" data-color="#4a4a4a" style="--swatch: #4a4a4a" aria-label="Dark Grey" title="Dark Grey" aria-pressed="false"></button>
+                        <button type="button" class="color-option" data-color="#bdbdbd" style="--swatch: #bdbdbd" aria-label="Light Grey" title="Light Grey" aria-pressed="false"></button>
+                        <button type="button" class="color-option" data-color="#ffffff" style="--swatch: #ffffff" aria-label="White" title="White" aria-pressed="false"></button>
+                        <button type="button" class="color-option" data-color="#ff0000" style="--swatch: #ff0000" aria-label="Red" title="Red" aria-pressed="false"></button>
+                        <button type="button" class="color-option" data-color="#00ff00" style="--swatch: #00ff00" aria-label="Green" title="Green" aria-pressed="false"></button>
+                        <button type="button" class="color-option" data-color="#0080ff" style="--swatch: #0080ff" aria-label="Blue" title="Blue" aria-pressed="false"></button>
+                        <button type="button" class="color-option" data-color="#ffff00" style="--swatch: #ffff00" aria-label="Yellow" title="Yellow" aria-pressed="false"></button>
+                        <button type="button" class="color-option" data-color="#bb33ff" style="--swatch: #bb33ff" aria-label="Purple" title="Purple" aria-pressed="false"></button>
+                        <button type="button" class="color-option" data-color="#ff8c00" style="--swatch: #ff8c00" aria-label="Orange" title="Orange" aria-pressed="false"></button>
+                    </div>
+                </div>
+                <div class="setting-group">
+                    <h3>Play speed</h3>
+                    <div class="mode-options" role="group" aria-label="Choose game speed mode">
+                        <button type="button" class="mode-option" data-mode="casual" aria-pressed="false"><span>Casual</span> <span>1x</span></button>
+                        <button type="button" class="mode-option" data-mode="regular" aria-pressed="false"><span>Regular</span> <span>1.72x</span></button>
+                        <button type="button" class="mode-option active" data-mode="fast" aria-pressed="true"><span>Fast</span> <span>2.25x</span></button>
+                    </div>
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <script type="module" src="../../effects/local-clock.js"></script>
+    <script type="module" src="../../effects/transitions.js"></script>
+    <script type="module" src="./effects/game.js"></script>
+</body>
+</html>

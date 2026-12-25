@@ -71,24 +71,19 @@ function shouldHandleLink(anchor, event) {
     return true;
 }
 
-function beginPageTransition(href, options = {}) {
+function beginPageTransition(href) {
     if (!href || transitionLocked) {
         return;
     }
 
     transitionLocked = true;
-    document.documentElement.classList.add('is-page-transitioning');
     const overlay = ensureOverlay();
     overlay.classList.remove('page-fade-overlay--clear');
 
-    const delay = typeof options.delay === 'number' ? options.delay : DEFAULT_FADE_MS;
-
     window.setTimeout(() => {
         window.location.assign(href);
-    }, delay);
+    }, DEFAULT_FADE_MS);
 }
-
-window.beginPageTransition = beginPageTransition;
 
 if (document.body) {
     ensureOverlay();
@@ -103,11 +98,7 @@ document.addEventListener('click', (event) => {
     }
 
     const anchor = target.closest('a[href]');
-    if (!anchor || anchor.dataset.transitionManaged === 'true') {
-        return;
-    }
-
-    if (!shouldHandleLink(anchor, event)) {
+    if (!anchor || !shouldHandleLink(anchor, event)) {
         return;
     }
 

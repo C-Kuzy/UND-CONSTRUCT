@@ -1,0 +1,89 @@
+@import "tailwindcss" source(none);
+@source "../index.html";
+
+@theme {
+    --font-mono: "Courier New", monospace;
+    --color-page-background: #020202;
+    --animate-glitch-drift: glitch-drift 1.12s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+    --animate-glitch-pixel: glitch-pixel 4s steps(1, end) infinite;
+
+    @keyframes glitch-drift {
+        0%, 100% { transform: translate(0, 0) skewX(0deg); }
+        18% { transform: translate(var(--drift-x), var(--drift-y)) skewX(var(--drift-skew)); }
+        53% {
+            transform: translate(calc(var(--drift-x) * -0.6), calc(var(--drift-y) * -0.7))
+                skewX(calc(var(--drift-skew) * -0.5));
+        }
+        79% {
+            transform: translate(calc(var(--drift-x) * 0.35), calc(var(--drift-y) * 0.5))
+                skewX(calc(var(--drift-skew) * 0.4));
+        }
+    }
+
+    @keyframes glitch-pixel {
+        /* Two 80ms gaps per word in each four-second cycle. */
+        0%, 3%, 50%, 53%, 100% { mask-position: 0 0, -2px -2px; }
+        1% { mask-position: 0 0, var(--pixel-gap-first); }
+        51% { mask-position: 0 0, var(--pixel-gap-second); }
+    }
+}
+
+@layer components {
+    .headline-word { @apply relative isolate bg-page-background; }
+    .headline-word:nth-child(2) { --glitch-phase: -260ms; --pixel-phase: -1.3s; }
+    .headline-word:nth-child(3) { --glitch-phase: -570ms; --pixel-phase: -2.7s; }
+    .headline-ink { @apply inline-block; }
+
+    @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+        @supports (mask-composite: exclude) {
+            .headline-ink {
+                @apply animate-glitch-pixel;
+                --pixel-gap-first: 18% 32%;
+                --pixel-gap-second: 48% 65%;
+                mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+                mask-size: 100% 100%, 2px 2px;
+                mask-repeat: no-repeat;
+                mask-composite: exclude;
+                animation-delay: var(--pixel-phase, 0s);
+            }
+            .headline-word:nth-child(3) .headline-ink {
+                --pixel-gap-first: 32% 45%;
+                --pixel-gap-second: 82% 55%;
+            }
+        }
+    }
+
+    .headline-glitch {
+        /* Lighten blending keeps the white glyphs steady while the dim edges move. */
+        @apply pointer-events-none absolute inset-0 hidden opacity-60 mix-blend-lighten motion-safe:block forced-colors:hidden;
+        --candy-apple-red: #602a35;
+        --slushy-blue: #234b73;
+        --glitch-purple: #513878;
+    }
+
+    .headline-glitch::before,
+    .headline-glitch::after {
+        @apply absolute inset-0 animate-glitch-drift;
+        content: attr(data-text);
+    }
+
+    .headline-glitch::before {
+        --drift-x: -0.09em;
+        --drift-y: 0.035em;
+        --drift-skew: -3deg;
+        color: var(--slushy-blue);
+        text-shadow: -0.035em -0.02em var(--glitch-purple);
+        animation-delay: var(--glitch-phase, 0ms);
+    }
+
+    .headline-glitch::after {
+        --drift-x: 0.085em;
+        --drift-y: -0.027em;
+        --drift-skew: 2.5deg;
+        color: var(--glitch-purple);
+        text-shadow: 0.045em 0.022em var(--candy-apple-red);
+        animation-delay: calc(var(--glitch-phase, 0ms) - 180ms);
+    }
+
+    .footer-link { @apply text-cyan-300 underline underline-offset-4 hover:text-[#ff0000] focus-visible:outline-2 focus-visible:outline-offset-4; }
+}
