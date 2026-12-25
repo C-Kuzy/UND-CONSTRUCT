@@ -1,7 +1,24 @@
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
-import { resolve } from 'path';
+import istanbul from 'vite-plugin-istanbul';
+
+const webRoot = fileURLToPath(new URL('./web', import.meta.url));
+const collectCoverage = process.env.VITE_COVERAGE === 'true';
 
 export default defineConfig({
+  root: webRoot,
+  appType: 'mpa',
+  plugins: [
+    tailwindcss(),
+    ...(collectCoverage ? [istanbul({
+      include: ['web/**/*.js', 'web/**/*.cjs', 'web/**/*.mjs'],
+      extension: ['.js', '.cjs', '.mjs'],
+      forceBuildInstrument: true,
+    })] : []),
+  ],
+
   // Base public path
   base: './',
   
@@ -10,7 +27,7 @@ export default defineConfig({
   
   // Build configuration
   build: {
-    outDir: 'dist',
+    outDir: '../dist',
     minify: 'terser', // Enable minification
     
     // Terser options for aggressive minification & security
@@ -26,21 +43,19 @@ export default defineConfig({
         keep_classnames: false,
         keep_fnames: false,
       },
-      format: {
-        comments: false, // Strip all comments
-      },
+      format: { comments: false, /* Strip all comments */},
     },
     
-    // No sourcemaps in production for security
-    sourcemap: false,
+    // Coverage builds are for tests only; normal production builds omit sourcemaps.
+    sourcemap: collectCoverage,
     
-    // Rollup configuration with multiple entry points
-    rollupOptions: {
+    // Rolldown configuration with multiple entry points
+    rolldownOptions: {
       input: {
-        main: resolve(__dirname, 'index.html'),
-        eula: resolve(__dirname, 'lib/docs/EULA/EULA.html'),
-        faq: resolve(__dirname, 'lib/docs/FAQ/FAQ.html'),
-        dino: resolve(__dirname, 'lib/games/dino/dino.html'),
+        main: resolve(webRoot, 'index.html'),
+        eula: resolve(webRoot, 'docs/EULA/EULA.html'),
+        faq: resolve(webRoot, 'docs/FAQ/FAQ.html'),
+        dino: resolve(webRoot, 'games/dino/dino.html'),
       },
       output: {
         // Content-based hashing for cache busting
@@ -49,25 +64,15 @@ export default defineConfig({
         assetFileNames: 'assets/[name]-[hash].[ext]',
       },
     },
-    
-    // CSS code splitting
-    cssCodeSplit: true,
-    
-    // Asset inline threshold (smaller assets will be inlined as base64)
-    assetsInlineLimit: 4096,
-    
-    // Clear output directory before building
-    emptyOutDir: true,
+
+    cssCodeSplit: true, // CSS code splitting
+    assetsInlineLimit: 4096, // Asset inline threshold (smaller assets inlined as base64)
+    emptyOutDir: true, // Clear output directory before building
   },
   
   // Server configuration for local development
-  server: {
-    port: 3000,
-    open: true,
-  },
+  server: { port: 3000, open: false },
   
   // Preview configuration
-  preview: {
-    port: 8080,
-  },
+  preview: { port: 8080 },
 });
