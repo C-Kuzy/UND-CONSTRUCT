@@ -1,0 +1,90 @@
+name: Site CI
+
+on:
+  pull_request:
+    branches: [LIVE, develop]
+  push:
+    branches: [LIVE, develop]
+  schedule:
+    - cron: '00 12 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - name: Run tests and enforce 85% coverage
+        run: npm run test:coverage
+      - name: Verify the production build
+        run: npm run build
+      - name: Configure SonarQube
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+          ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+          HOST_URL: ${{ vars.SONAR_HOST_URL }}
+          REGION: ${{ vars.SONAR_REGION }}
+        run: |
+          if [[ -z "$SONAR_TOKEN" || ! "$PROJECT_KEY" =~ ^[A-Za-z0-9_.:-]+$ ]]; then
+            echo '::error::Set the SONAR_TOKEN secret and SONAR_PROJECT_KEY variable before running the scan.'
+            exit 1
+          fi
+          if [[ -n "$ORGANIZATION" && ! "$ORGANIZATION" =~ ^[A-Za-z0-9_.:-]+$ ]]; then
+            echo '::error::SONAR_ORGANIZATION contains invalid characters.'
+            exit 1
+          fi
+          if [[ -z "$HOST_URL" && -z "$ORGANIZATION" ]]; then
+            echo '::error::Set SONAR_ORGANIZATION for Cloud or SONAR_HOST_URL for Server.'
+            exit 1
+          fi
+          if [[ -n "$HOST_URL" && ! "$HOST_URL" =~ ^https?://[^[:space:]]+$ ]]; then
+            echo '::error::SONAR_HOST_URL must be an HTTP(S) URL.'
+            exit 1
+          fi
+          if [[ -n "$REGION" && "$REGION" != us && "$REGION" != au ]]; then
+            echo '::error::SONAR_REGION must be us, au, or unset.'
+            exit 1
+          fi
+          printf '\nsonar.projectKey=%s\n' "$PROJECT_KEY" >> sonar-project.properties
+          if [[ -n "$ORGANIZATION" ]]; then printf 'sonar.organization=%s\n' "$ORGANIZATION" >> sonar-project.properties; fi
+          if [[ -n "$HOST_URL" ]]; then printf 'SONAR_HOST_URL=%s\n' "$HOST_URL" >> "$GITHUB_ENV"; fi
+          if [[ -n "$REGION" ]]; then printf 'SONAR_REGION=%s\n' "$REGION" >> "$GITHUB_ENV"; fi
+      - name: SonarQube scan and quality gate
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+
+  dependency-freshness:
+    name: LIVE dependency freshness
+    if: github.base_ref == 'LIVE' || github.ref == 'refs/heads/LIVE'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - run: npm run check:dependencies
