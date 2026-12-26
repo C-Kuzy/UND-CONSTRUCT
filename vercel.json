@@ -1,25 +1,23 @@
 {
+  "installCommand": "npm ci --include=dev",
   "buildCommand": "npm run build",
+  "devCommand": "npm run dev -- --host 127.0.0.1 --port $PORT --strictPort",
   "outputDirectory": "dist",
   "framework": null,
   "cleanUrls": true,
   "trailingSlash": false,
-  "rewrites": [
+  "redirects": [
     {
-      "source": "/",
-      "destination": "/index.html"
+      "source": "/lib/docs/EULA/EULA",
+      "destination": "/docs/EULA/EULA"
     },
     {
-      "source": "/lib/docs/EULA/:path*",
-      "destination": "/lib/docs/EULA/$1"
+      "source": "/lib/docs/FAQ/FAQ",
+      "destination": "/docs/FAQ/FAQ"
     },
     {
-      "source": "/lib/docs/FAQ/:path*",
-      "destination": "/lib/docs/FAQ/$1"
-    },
-    {
-      "source": "/(.*)",
-      "destination": "/$1"
+      "source": "/lib/games/dino/dino",
+      "destination": "/games/dino/dino"
     }
   ],
   "headers": [
@@ -29,15 +27,6 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=31536000, immutable"
-        }
-      ]
-    },
-    {
-      "source": "/(.*).html",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=3600, must-revalidate"
         }
       ]
     }

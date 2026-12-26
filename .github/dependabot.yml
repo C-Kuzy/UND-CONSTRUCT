@@ -1,0 +1,13 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: '/'
+    target-branch: LIVE
+    schedule:
+      interval: weekly
+      day: monday
+      time: '13:30'
+      timezone: UTC
+    groups:
+      npm-dependencies:
+        patterns: ['*']

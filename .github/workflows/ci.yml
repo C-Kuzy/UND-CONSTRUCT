@@ -1,0 +1,60 @@
+name: Site CI
+
+on:
+  pull_request:
+    branches: [LIVE, develop]
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [LIVE, develop]
+  schedule:
+    - cron: '00 12 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: ./node_modules/.bin/playwright install --with-deps --only-shell chromium
+      - name: Run tests and enforce 85% coverage
+        run: npm run test:coverage
+      - name: Verify the production build
+        run: npm run build
+      - name: SonarQube scan and quality gate
+        if: github.ref == 'refs/heads/LIVE' || (github.event_name == 'pull_request' && github.base_ref == 'LIVE')
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+
+  dependency-freshness:
+    name: LIVE dependency freshness
+    if: github.base_ref == 'LIVE' || github.ref == 'refs/heads/LIVE'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - run: npm run check:dependencies
