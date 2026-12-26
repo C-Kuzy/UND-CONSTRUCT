@@ -23,6 +23,39 @@ test('push and pull-request checks cover LIVE and develop', () => {
             assert.ok(branches.includes(branch), `${event}: ${branch}`);
         }
     }
+    const activities = workflow.match(/^  pull_request:\s*\n\s*branches:[^\n]*\n\s*types:\s*\[([^\]]+)\]/m);
+    assert.ok(activities, 'CI must define pull request activity types');
+    const types = activities[1].split(',').map((type) => type.trim());
+    for (const type of ['opened', 'synchronize', 'reopened', 'edited']) {
+        assert.ok(types.includes(type), `pull_request activity: ${type}`);
+    }
+});
+
+test('the free plan scans LIVE and its pull requests while both branches keep CI checks', () => {
+    const testJob = workflow.match(/^  test:\n([\s\S]*?)^    steps:/m);
+    assert.ok(testJob, 'CI must define the build and test job');
+    assert.doesNotMatch(testJob[1], /^\s*if:/m, 'Build and test must run on both branches');
+
+    const sonarStep = workflow.match(/- name: SonarQube scan and quality gate\s*\n\s*if:\s*([^\n]+)/);
+    assert.ok(sonarStep, 'The SonarQube step must define its eligible events');
+    const condition = sonarStep[1].match(/^github\.ref == '([^']+)' \|\| \(github\.event_name == '([^']+)' && github\.base_ref == '([^']+)'\)$/);
+    assert.ok(condition, 'The SonarQube condition must check the main ref and pull request target');
+    const [, mainRef, pullRequestEvent, mainBase] = condition;
+    const shouldScan = ({ ref, event, base = '' }) =>
+        ref === mainRef || (event === pullRequestEvent && base === mainBase);
+
+    for (const [event, ref, base, expected] of [
+        ['push', 'refs/heads/LIVE', '', true],
+        ['push', 'refs/heads/develop', '', false],
+        ['pull_request', 'refs/pull/9/merge', 'LIVE', true],
+        ['pull_request', 'refs/pull/9/merge', 'develop', false],
+        ['workflow_dispatch', 'refs/heads/LIVE', '', true],
+        ['workflow_dispatch', 'refs/heads/develop', '', false],
+        ['schedule', 'refs/heads/LIVE', '', true],
+        ['schedule', 'refs/heads/develop', '', false],
+    ]) {
+        assert.equal(shouldScan({ event, ref, base }), expected, `${event}: ${base || ref}`);
+    }
 });
 
 test('CI uses the lockfile without running dependency scripts or fetching tools on demand', () => {

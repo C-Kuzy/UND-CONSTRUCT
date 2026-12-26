@@ -21,7 +21,11 @@ Local Vite preview does not execute Vercel's redirect rules. Review the built pa
 
 ## GitHub Actions
 
-The workflow installs the locked dependencies without running package lifecycle scripts, then uses the installed Playwright binary to set up Chromium. It runs the coverage suite and ordinary production build on Node.js 24 for pushes and pull requests to LIVE and develop. It also checks dependency freshness for LIVE, and Dependabot schedules grouped weekly npm updates targeting that branch.
+The workflow installs the locked dependencies without running package lifecycle scripts, then uses the installed Playwright binary to set up Chromium. It runs the coverage suite and ordinary production build on Node.js 24 for pushes and pull requests to LIVE and develop, including pull requests whose base branch changes. It also checks dependency freshness for LIVE, and Dependabot schedules grouped weekly npm updates targeting that branch.
+
+On the SonarQube Cloud Free plan, the SonarQube step runs for LIVE and pull requests targeting LIVE. Pushes and pull requests targeting develop still run the build and 85% coverage checks, but they do not receive a SonarQube analysis from this workflow. SonarQube's separate OSS, Team, and Enterprise plans support additional branches; see [subscription plans](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-subscription/subscription-plans).
+
+If branch protection requires a separate SonarQube check on develop, update that rule to require the build and test check there. A SonarQube check can still be required for pull requests targeting LIVE.
 
 ## SonarQube quality gate
 
@@ -29,20 +33,4 @@ The pipeline sends the LCOV reports to SonarQube and waits for the project's qua
 
 For SonarQube Cloud, use CI-based analysis and turn off automatic analysis in the project's **Administration → Analysis Method** settings. Automatic analysis cannot import the coverage reports and conflicts with the workflow scan. See [SonarQube Cloud JavaScript coverage](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/test-coverage/javascript-typescript-test-coverage).
 
-The project key, organization key, and US region are set in `sonar-project.properties`. Update these values when using this template with another SonarQube Cloud project.
-
-Make sure the project's main branch has an analysis, then analyze the pull request's target branch, such as `develop`. Install the [SonarScanner CLI](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/scanners/sonarscanner-cli), follow the connection instructions for the SonarQube project, and run the following from the target branch. The explicit settings also work when that branch does not yet contain `sonar-project.properties`:
-
-```sh
-npm run test:coverage
-sonar-scanner \
-  -Dsonar.projectKey=C-Kuzy_UND-CONSTRUCT \
-  -Dsonar.organization=c-kuzy-osc-92 \
-  -Dsonar.region=us \
-  -Dsonar.branch.name=develop \
-  -Dsonar.sources=web,.github,vite.config.js,playwright.config.js,package.json,package-lock.json \
-  -Dsonar.tests=tests \
-  -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info,coverage/unit-lcov.info
-```
-
-For SonarQube Server, update the project settings and supply the server address with `-Dsonar.host.url=YOUR_SERVER_URL`. Replace `develop` with the pull request's target branch when needed, and confirm its analysis has completed before running the pull request. Branch and pull-request analysis require a supported edition or plan.
+The project key, organization key, and US region are set in `sonar-project.properties`. Update these values when using this template with another SonarQube Cloud project. Ensure LIVE has an analysis in SonarQube before analyzing a pull request targeting it; the workflow also analyzes LIVE after a push.

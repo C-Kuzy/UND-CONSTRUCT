@@ -3,6 +3,7 @@ name: Site CI
 on:
   pull_request:
     branches: [LIVE, develop]
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [LIVE, develop]
   schedule:
@@ -38,6 +39,7 @@ jobs:
       - name: Verify the production build
         run: npm run build
       - name: SonarQube scan and quality gate
+        if: github.ref == 'refs/heads/LIVE' || (github.event_name == 'pull_request' && github.base_ref == 'LIVE')
         uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
