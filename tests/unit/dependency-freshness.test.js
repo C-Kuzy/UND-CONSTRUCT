@@ -66,22 +66,19 @@ const publishedVersions = [
 
 test('the npm latest release is current even if another channel has a newer release', () => {
     assert.deepEqual(dependencyFreshness('2.0.1', '2.0.1', publishedVersions), {
-        releasesBehind: 0,
-        withinLimit: true,
+        releasesBehind: 0, withinLimit: true,
     });
 });
 
 test('the freshness rule allows exactly two newer stable releases', () => {
     assert.deepEqual(dependencyFreshness('1.10.1', '2.0.1', publishedVersions), {
-        releasesBehind: 2,
-        withinLimit: true,
+        releasesBehind: 2, withinLimit: true,
     });
 });
 
 test('the freshness rule rejects three newer stable releases across a major update', () => {
     assert.deepEqual(dependencyFreshness('1.10.0', '2.0.1', publishedVersions), {
-        releasesBehind: 3,
-        withinLimit: false,
+        releasesBehind: 3, withinLimit: false,
     });
 });
 
@@ -108,7 +105,8 @@ test('build metadata is accepted and versions beyond npm latest are ignored', ()
 
 test('the CLI checks locked dependencies and enforces the two-release limit', () => {
     const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-    const names = Object.keys({ ...manifest.dependencies, ...manifest.devDependencies, ...manifest.optionalDependencies }).sort();
+    const names = Object.keys({ ...manifest.dependencies, ...manifest.devDependencies, ...manifest.optionalDependencies })
+        .sort((first, second) => first.localeCompare(second, 'en'));
     for (const [mode, status, label] of [['0', 0, '0 stable releases behind'], ['2', 0, '2 stable releases behind'], ['3', 1, 'exceeds the limit of 2']]) {
         const result = runChecker({ mode });
         assert.equal(result.status, status, result.stderr);
@@ -156,4 +154,19 @@ test('the CLI checks each dependency section and resolves npm aliases', () => {
         'alias-package', 'dev-package', 'optional-package',
     ]);
     assert.match(result.stdout, /2 stable releases behind/);
+});
+
+test('the CLI reports dependency names in alphabetical order across sections', () => {
+    const project = makeProject('alphabetical', {
+        dependencies: { 'alpha.thing': '^1.0.0', 'alpha2': '^1.0.0', zebra: '^1.0.0' },
+        devDependencies: { 'alpha_thing': '^1.0.0', '@scope/zeta': '^1.0.0' },
+        optionalDependencies: { 'alpha-thing': '^1.0.0', alpha10: '^1.0.0' },
+    }, Object.fromEntries([
+        'alpha.thing', 'alpha2', 'zebra', 'alpha_thing', '@scope/zeta', 'alpha-thing', 'alpha10',
+    ].map((name) => [`node_modules/${name}`, { version: '1.0.0' }])));
+    const result = runChecker(project);
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(result.stdout.trim().split('\n').map((line) => line.split(' ')[0]), [
+        '@scope/zeta', 'alpha_thing', 'alpha-thing', 'alpha.thing', 'alpha10', 'alpha2', 'zebra',
+    ]);
 });

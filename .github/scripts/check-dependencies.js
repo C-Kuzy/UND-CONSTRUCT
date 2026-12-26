@@ -39,7 +39,8 @@ async function checkDependencies() {
     ]);
     const { dependencies, devDependencies, optionalDependencies } = JSON.parse(manifest);
     const { packages } = JSON.parse(lockfile);
-    const names = Object.keys({ ...dependencies, ...devDependencies, ...optionalDependencies }).sort();
+    const names = Object.keys({ ...dependencies, ...devDependencies, ...optionalDependencies })
+        .sort((first, second) => first.localeCompare(second, 'en'));
     const checks = await Promise.all(names.map(async (name) => {
         const entry = packages?.[`node_modules/${name}`];
         if (!entry?.version) { throw new Error(`Missing locked version for ${name}.`); }
